@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Passenger — SA RideConnect Taxi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color:#f4f7fa; }
+    #chat-messages::-webkit-scrollbar{ width:6px } #chat-messages::-webkit-scrollbar-thumb{ background:#cbd5e1; border-radius:3px }
+    .calculator-input{ width:100%; padding:.75rem; border:2px solid #e0e7ff; border-radius:.5rem; background:#f9fafb; font-size:1.125rem; font-weight:600; color:#1f2937; text-align:right }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<header class="bg-indigo-600 shadow-lg p-4 text-white sticky top-0 z-10">
+  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center">
+    <h1 class="text-2xl font-bold">SA RideConnect — Passenger</h1>
+    <div class="flex items-center space-x-4">
+      <button id="login-signup-button" onclick="showLoginModal()" class="bg-yellow-400 hover:bg-yellow-500 text-indigo-900 text-sm font-bold py-2 px-4 rounded-full shadow-lg">Login / Sign Up</button>
+      <p id="user-id-display" class="text-xs bg-indigo-700 px-3 py-1 rounded-full opacity-80 shadow-inner">Loading User...</p>
+    </div>
+  </div>
+</header>
+
+<main class="flex-grow p-4 md:p-6 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <div class="lg:col-span-2 space-y-6">
+
+    <div class="bg-white rounded-xl shadow-lg p-6">
+      <h2 class="text-xl font-semibold mb-4">Select Your Route</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="passenger-start-selector" class="block text-sm font-medium text-gray-700 mb-1">Select Start</label>
+          <select id="passenger-start-selector" onchange="updateSelectedRoute('passenger')" class="w-full p-3 border-2 rounded-lg bg-gray-50">
+            <option value="" disabled selected>Start Location...</option>
+          </select>
+        </div>
+        <div>
+          <label for="passenger-destination-selector" class="block text-sm font-medium text-gray-700 mb-1">Select Destination</label>
+          <select id="passenger-destination-selector" onchange="updateSelectedRoute('passenger')" class="w-full p-3 border-2 rounded-lg bg-gray-50">
+            <option value="" disabled selected>Destination...</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="route-stops-container" class="mt-6 border-t pt-4 hidden">
+        <h3 class="text-lg font-semibold mb-2">Calculated Route Stops</h3>
+        <div id="route-stops-list" class="space-y-1 text-gray-700"></div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg p-6">
+      <h2 class="text-xl font-semibold mb-4">Trip Details</h2>
+      <div class="space-y-3 text-gray-600">
+        <p class="flex items-center text-lg font-medium"><span class="text-indigo-600 font-bold mr-2">From:</span><span id="route-origin">Pending Selection...</span></p>
+        <p class="flex items-center text-lg font-medium"><span class="text-indigo-600 font-bold mr-2">To:</span><span id="route-destination">Pending Selection...</span></p>
+        <div class="pt-2 border-t mt-3 flex justify-between items-center">
+          <p class="text-2xl font-bold text-green-600">Fare Price: <span id="route-price">R 0.00</span></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg p-6">
+      <h2 class="text-xl font-semibold mb-4">Change Calculator</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div><label class="block text-sm text-gray-700 mb-1">Unit Price</label><div class="calculator-input bg-gray-100">R <span id="calc-unit-price">0.00</span></div></div>
+        <div><label for="calc-units" class="block text-sm text-gray-700 mb-1">Units (Seats)</label><input type="number" id="calc-units" value="1" min="1" oninput="calculateChange()" class="calculator-input"></div>
+        <div><label for="calc-paid" class="block text-sm text-gray-700 mb-1">Money Paid (R)</label><input type="number" id="calc-paid" value="0" min="0" oninput="calculateChange()" class="calculator-input"></div>
+      </div>
+      <div class="mt-6 pt-4 border-t-2 border-dashed border-gray-300">
+        <div class="flex justify-between items-center mb-3"><p class="text-xl font-semibold">Total Due:</p><p class="text-3xl font-extrabold text-indigo-600">R <span id="calc-total-due">0.00</span></p></div>
+        <div class="flex justify-between items-center"><p class="text-xl font-semibold">Change Due:</p><p class="text-3xl font-extrabold text-red-600" id="calc-change-due">R <span id="calc-change-amount">0.00</span></p></div>
+      </div>
+    </div>
+
+    <div class="bg-gray-200 rounded-xl shadow-lg h-64 flex items-center justify-center border-4 border-gray-300 border-dashed">
+      <p class="text-gray-500 text-lg font-medium">Map View Placeholder</p>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Chat -->
+  <div class="lg:col-span-1 flex flex-col bg-white rounded-xl shadow-lg overflow-hidden h-[600px] lg:h-auto">
+    <h2 class="bg-indigo-500 text-white text-lg font-semibold p-4">Driver-User Chat</h2>
+    <div id="chat-messages" class="flex-grow p-4 space-y-4 overflow-y-auto"></div>
+    <form id="chat-form" class="p-4 border-t border-gray-200 bg-gray-50" onsubmit="event.preventDefault(); handleChatSubmitPassenger()">
+      <div class="flex space-x-2">
+        <input type="text" id="chat-input" placeholder="Type your message..." required class="flex-grow p-3 border border-gray-300 rounded-lg">
+        <button type="submit" class="bg-indigo-600 text-white font-semibold py-3 px-4 rounded-lg">Send</button>
+      </div>
+    </form>
+  </div>
+
+</main>
+
+<!-- Login Modal -->
+<div id="login-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white p-8 rounded-xl shadow-2xl max-w-sm w-full">
+    <h3 class="text-2xl font-bold text-indigo-600 mb-4 text-center">Welcome</h3>
+    <form id="auth-form" onsubmit="event.preventDefault(); handleAuthSubmitPassenger()">
+      <div class="space-y-4">
+        <input type="email" id="auth-email" placeholder="Email" required class="w-full p-3 border border-gray-300 rounded-lg">
+        <input type="password" id="auth-password" placeholder="Password" required class="w-full p-3 border border-gray-300 rounded-lg" minlength="6">
+      </div>
+      <button type="submit" class="mt-6 w-full bg-indigo-600 text-white py-3 rounded-lg">Login</button>
+    </form>
+    <button onclick="closeLoginModal()" class="mt-6 w-full bg-gray-200 text-gray-700 py-2 rounded-lg">Close</button>
+  </div>
+</div>
+
+<!-- Alert modal -->
+<div id="alert-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
+    <h3 id="alert-title" class="text-xl font-bold text-red-600 mb-3">Error</h3>
+    <p id="alert-message" class="text-gray-700 mb-4"></p>
+    <button onclick="closeAlert()" class="w-full bg-red-500 text-white font-semibold py-2 rounded-lg">Close</button>
+  </div>
+</div>
+
+<script type="module">
+  // minimal local data + UI logic duplicated for standalone passenger page
+  const ROUTES = [
+    { origin: "Randburg Taxi Rank", destination: "Sandton City", priceZAR: 55.00, routeStops:["Randburg Taxi Rank","Balfour Park","Sandton City"]},
+    { origin: "Brits", destination: "Centurion Mall", priceZAR:85.00, routeStops:["Brits","Pretoria CBD","Centurion Mall"]},
+    { origin: "Pretoria CBD", destination: "Centurion Mall", priceZAR:30.00, routeStops:["Pretoria CBD","Menlyn Park","Centurion Mall"]},
+    { origin: "Cape Town Station", destination: "Khayelitsha Site B", priceZAR:40.00},
+    { origin: "Durban Berea Road", destination: "Pinetown Central", priceZAR:45.00 }
+  ];
+
+  // helper to get unique origins/destinations
+  function getUniqueLocations() {
+    const origins = new Set(), destinations = new Set();
+    ROUTES.forEach(r => { origins.add(r.origin); destinations.add(r.destination); if (r.routeStops) r.routeStops.forEach(s=>{ origins.add(s); destinations.add(s); }); });
+    return { origins: Array.from(origins).sort(), destinations: Array.from(destinations).sort() };
+  }
+
+  function populateRouteSelectorPassenger() {
+    const { origins, destinations } = getUniqueLocations();
+    const startSel = document.getElementById('passenger-start-selector');
+    const destSel = document.getElementById('passenger-destination-selector');
+    startSel.innerHTML = '<option value="" disabled selected>Start Location...</option>';
+    destSel.innerHTML = '<option value="" disabled selected>Destination...</option>';
+    origins.forEach(o => startSel.insertAdjacentHTML('beforeend', `<option value="${o}">${o}</option>`));
+    destinations.forEach(d => destSel.insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`));
+  }
+
+  function updateSelectedRoute(role) {
+    const start = document.getElementById('passenger-start-selector').value;
+    const end = document.getElementById('passenger-destination-selector').value;
+    if (!start || !end) return;
+    const found = ROUTES.find(r => r.origin === start && r.destination === end);
+    if (found) {
+      document.getElementById('route-origin').textContent = found.origin;
+      document.getElementById('route-destination').textContent = found.destination;
+      document.getElementById('route-price').textContent = `R ${found.priceZAR.toFixed(2)}`;
+      if (found.routeStops) {
+        document.getElementById('route-stops-container').classList.remove('hidden');
+        const list = document.getElementById('route-stops-list');
+        list.innerHTML = '';
+        found.routeStops.forEach(s => list.insertAdjacentHTML('beforeend', `<p class="text-sm text-gray-700">${s}</p>`));
+      } else {
+        document.getElementById('route-stops-container').classList.add('hidden');
+      }
+    } else {
+      document.getElementById('route-price').textContent = 'R 0.00';
+      document.getElementById('route-stops-container').classList.add('hidden');
+    }
+  }
+
+  // change calc
+  function calculateChange() {
+    const unit = parseFloat(document.getElementById('calc-unit-price').textContent) || 0;
+    const units = parseInt(document.getElementById('calc-units').value) || 1;
+    const paid = parseFloat(document.getElementById('calc-paid').value) || 0;
+    const total = unit * units;
+    const change = Math.max(0, paid - total);
+    document.getElementById('calc-total-due').textContent = total.toFixed(2);
+    document.getElementById('calc-change-amount').textContent = change.toFixed(2);
+  }
+
+  // simple chat (local)
+  function appendChatMessage(user, text, role='user') {
+    const container = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'bg-gray-100 p-3 rounded-lg';
+    div.innerHTML = `<strong class="block text-sm text-gray-700 mb-1">${user}</strong><div class="text-sm text-gray-800">${text}</div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function handleChatSubmitPassenger() {
+    const input = document.getElementById('chat-input');
+    if (!input.value.trim()) return;
+    appendChatMessage('You', input.value, 'user');
+    input.value = '';
+  }
+
+  function showLoginModal(){ document.getElementById('login-modal').classList.remove('hidden'); document.getElementById('login-modal').classList.add('flex'); }
+  function closeLoginModal(){ document.getElementById('login-modal').classList.add('hidden'); document.getElementById('login-modal').classList.remove('flex'); }
+  function showAlert(title, msg){ document.getElementById('alert-title').textContent = title; document.getElementById('alert-message').textContent = msg; document.getElementById('alert-modal').classList.remove('hidden'); document.getElementById('alert-modal').classList.add('flex'); }
+  function closeAlert(){ document.getElementById('alert-modal').classList.add('hidden'); document.getElementById('alert-modal').classList.remove('flex'); }
+
+  function initializeUI(){
+    populateRouteSelectorPassenger();
+    document.getElementById('calc-unit-price').textContent = ROUTES[0].priceZAR.toFixed(2);
+    document.getElementById('user-id-display').textContent = 'Guest passenger';
+  }
+
+  // init
+  initializeUI();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Driver — SA RideConnect Taxi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color:#f4f7fa; }
+    .chat-bubble-user { border-bottom-right-radius:0.75rem; border-bottom-left-radius:0.75rem; border-top-left-radius:0.75rem; border-top-right-radius:0.1rem; }
+    .chat-bubble-driver{ border-bottom-right-radius:0.75rem; border-bottom-left-radius:0.75rem; border-top-right-radius:0.75rem; border-top-left-radius:0.1rem; }
+    #chat-messages::-webkit-scrollbar{ width:6px } #chat-messages::-webkit-scrollbar-thumb{ background:#cbd5e1; border-radius:3px }
+    .calculator-input{ width:100%; padding:.75rem; border:2px solid #e0e7ff; border-radius:.5rem; background:#f9fafb; font-size:1.125rem; font-weight:600; color:#1f2937; text-align:right }
+    .calculator-input:focus{ outline:none; border-color:#4f46e5; box-shadow:0 0 0 3px rgba(99,102,241,.5) }
+    .seat-button{ transition:all .1s ease-in-out; box-shadow:0 4px 6px rgba(0,0,0,.1) }
+    .seat-button:active{ transform:translateY(1px); box-shadow:0 2px 4px rgba(0,0,0,.1) }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<header class="bg-indigo-600 shadow-lg p-4 text-white sticky top-0 z-10">
+  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center">
+    <h1 class="text-2xl font-bold">SA RideConnect Taxi — Driver</h1>
+    <div class="flex items-center space-x-4">
+      <button id="view-toggle-button" onclick="toggleDriverView()" class="bg-green-700 text-white text-sm font-semibold py-2 px-4 rounded-full shadow-lg">Driver View</button>
+      <p id="user-id-display" class="text-xs bg-indigo-700 px-3 py-1 rounded-full opacity-80 shadow-inner">Loading User...</p>
+    </div>
+  </div>
+</header>
+
+<main class="flex-grow p-4 md:p-6 max-w-7xl mx-auto w-full grid grid-cols-1 gap-6">
+  <div class="space-y-6">
+
+    <!-- DRIVER DASHBOARD -->
+    <div id="driver-view" class="space-y-6">
+      <div class="bg-indigo-700 text-white rounded-xl shadow-2xl p-6">
+        <h2 class="text-3xl font-extrabold mb-1">Driver Dashboard</h2>
+        <p class="text-indigo-200">Manage route, capacity, and status for the current trip.</p>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-lg p-6">
+        <h3 class="text-xl font-semibold text-gray-800 mb-4">Set Active Route & Fare</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="driver-start-selector" class="block text-sm font-medium text-gray-700 mb-1">Start Location</label>
+            <select id="driver-start-selector" onchange="updateSelectedRoute('driver')" class="w-full p-3 border-2 rounded-lg bg-gray-50">
+              <option value="" disabled selected>Start Location...</option>
+            </select>
+          </div>
+          <div>
+            <label for="driver-destination-selector" class="block text-sm font-medium text-gray-700 mb-1">Destination</label>
+            <select id="driver-destination-selector" onchange="updateSelectedRoute('driver')" class="w-full p-3 border-2 rounded-lg bg-gray-50">
+              <option value="" disabled selected>Destination...</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-4 mt-4 border-t flex justify-between items-center">
+          <p class="text-xl font-semibold text-gray-700">Current Fare:</p>
+          <p class="text-3xl font-extrabold text-green-600"><span id="driver-route-price">R 0.00</span></p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-lg p-6 flex flex-col md:flex-row justify-between items-center gap-6">
+        <div class="flex flex-col items-center">
+          <h3 class="text-xl font-semibold text-gray-800 mb-2">Available Seats</h3>
+          <p id="driver-seats-status" class="text-7xl font-extrabold text-indigo-600">--/--</p>
+        </div>
+
+        <div class="flex flex-col space-y-3 w-full md:w-auto">
+          <button onclick="changeSeats(-1)" class="seat-button bg-red-600 text-white font-extrabold py-4 px-8 rounded-xl">PASSENGER IN (-)</button>
+          <button onclick="changeSeats(1)" class="seat-button bg-green-600 text-white font-extrabold py-4 px-8 rounded-xl">PASSENGER OUT (+)</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Vehicle Details</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-gray-700">
+          <div>
+            <p class="font-medium text-sm text-gray-500">Driver Name</p>
+            <p id="driver-name-2" class="text-lg font-semibold">Loading...</p>
+          </div>
+          <div>
+            <p class="font-medium text-sm text-gray-500">Rank / Location</p>
+            <p id="rank-location-2" class="text-lg font-semibold">Loading...</p>
+          </div>
+          <div>
+            <p class="font-medium text-sm text-gray-500">Number Plate</p>
+            <p id="number-plate-2" class="text-lg font-semibold text-red-600">Loading...</p>
+          </div>
+          <div>
+            <p class="font-medium text-sm text-gray-500">Make & Model</p>
+            <p id="car-model-2" class="text-lg font-semibold">Loading...</p>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- end driver-view -->
+
+  </div>
+
+  <!-- RIGHT COLUMN: Chat -->
+  <div class="flex flex-col bg-white rounded-xl shadow-lg overflow-hidden h-[600px] lg:h-auto">
+    <h2 class="bg-indigo-500 text-white text-lg font-semibold p-4">Driver-User Chat</h2>
+    <div id="chat-messages" class="flex-grow p-4 space-y-4 overflow-y-auto"></div>
+    <form id="chat-form" class="p-4 border-t border-gray-200 bg-gray-50" onsubmit="event.preventDefault(); handleChatSubmitDriver()">
+      <div class="flex space-x-2">
+        <input type="text" id="chat-input" placeholder="Type your message..." class="flex-grow p-3 border border-gray-300 rounded-lg">
+        <button type="submit" class="bg-indigo-600 text-white font-semibold py-3 px-4 rounded-lg">Send</button>
+      </div>
+    </form>
+  </div>
+
+</main>
+
+<!-- Alert modal -->
+<div id="alert-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
+    <h3 id="alert-title" class="text-xl font-bold text-red-600 mb-3">Error</h3>
+    <p id="alert-message" class="text-gray-700 mb-4"></p>
+    <button onclick="closeAlert()" class="w-full bg-red-500 text-white font-semibold py-2 rounded-lg">Close</button>
+  </div>
+</div>
+
+<script type="module">
+  // -- Basic config placeholders (replace with your Firebase config if needed) --
+  const firebaseConfig = {}; // replace with actual config if using Firebase
+  let userId = null;
+  let isDriverView = true;
+  let currentRoutePrice = 0;
+  const ROUTES = [
+    { origin: "Randburg Taxi Rank", destination: "Sandton City", priceZAR: 55.00, routeStops:["Randburg Taxi Rank","Balfour Park","Sandton City"]},
+    { origin: "Brits", destination: "Centurion Mall", priceZAR:85.00, routeStops:["Brits","Pretoria CBD","Centurion Mall"]},
+    { origin: "Pretoria CBD", destination: "Centurion Mall", priceZAR:30.00, routeStops:["Pretoria CBD","Menlyn Park","Centurion Mall"]},
+    { origin: "Cape Town Station", destination: "Khayelitsha Site B", priceZAR:40.00},
+    { origin: "Durban Berea Road", destination: "Pinetown Central", priceZAR:45.00 }
+  ];
+
+  const DRIVER_DETAILS = { driverName: "Sipho Dlamini", rankLocation: "Randburg Transit Hub", taxiLocation:"GPS Tracking Active" };
+  const VEHICLE_DETAILS = { make:"Toyota", model:"Quantum", numberPlate:"NW 53 CD GP" };
+
+  // Utility: get unique origins/destinations
+  function getUniqueLocations() {
+    const origins = new Set(), destinations = new Set();
+    ROUTES.forEach(r => {
+      origins.add(r.origin); destinations.add(r.destination);
+      if (r.routeStops) r.routeStops.forEach(s=>{ origins.add(s); destinations.add(s);});
+    });
+    return { origins: Array.from(origins).sort(), destinations: Array.from(destinations).sort() };
+  }
+
+  // Populate the driver route selectors
+  function populateRouteSelectorDriver() {
+    const { origins, destinations } = getUniqueLocations();
+    const startSel = document.getElementById('driver-start-selector');
+    const destSel = document.getElementById('driver-destination-selector');
+    startSel.innerHTML = '<option value="" disabled selected>Start Location...</option>';
+    destSel.innerHTML = '<option value="" disabled selected>Destination...</option>';
+    origins.forEach(o => startSel.insertAdjacentHTML('beforeend', `<option value="${o}">${o}</option>`));
+    destinations.forEach(d => destSel.insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`));
+  }
+
+  // Update selected route and fare (driver)
+  function updateSelectedRoute(role) {
+    const start = document.getElementById('driver-start-selector').value;
+    const end = document.getElementById('driver-destination-selector').value;
+    if (!start || !end) return;
+    const found = ROUTES.find(r => r.origin === start && r.destination === end);
+    if (found) {
+      currentRoutePrice = found.priceZAR;
+      document.getElementById('driver-route-price').textContent = `R ${currentRoutePrice.toFixed(2)}`;
+    } else {
+      document.getElementById('driver-route-price').textContent = 'R 0.00';
+    }
+  }
+
+  // Seat handling
+  let seats = { occupied: 0, capacity: 12 };
+  function changeSeats(delta){
+    seats.occupied = Math.max(0, Math.min(seats.capacity, seats.occupied + delta));
+    document.getElementById('driver-seats-status').textContent = `${seats.capacity - seats.occupied}/${seats.capacity}`;
+  }
+
+  // Simple chat handling (local)
+  function appendChatMessage(user, text, role='user') {
+    const container = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = role === 'driver' ? 'chat-bubble-driver bg-indigo-100 p-3 rounded-lg' : 'chat-bubble-user bg-gray-100 p-3 rounded-lg';
+    div.innerHTML = `<strong class="block text-sm text-gray-700 mb-1">${user}</strong><div class="text-sm text-gray-800">${text}</div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function handleChatSubmitDriver(){
+    const input = document.getElementById('chat-input');
+    if (!input.value.trim()) return;
+    appendChatMessage('Driver', input.value, 'driver');
+    input.value = '';
+  }
+
+  // Alerts
+  function showAlert(title, msg, color='red') {
+    document.getElementById('alert-title').textContent = title;
+    document.getElementById('alert-message').textContent = msg;
+    document.getElementById('alert-modal').classList.remove('hidden');
+    document.getElementById('alert-modal').classList.add('flex');
+  }
+  function closeAlert(){ document.getElementById('alert-modal').classList.add('hidden'); document.getElementById('alert-modal').classList.remove('flex'); }
+
+  // Initialize UI
+  function initializeUI(){
+    populateRouteSelectorDriver();
+    // set vehicle details
+    document.getElementById('driver-name-2').textContent = DRIVER_DETAILS.driverName;
+    document.getElementById('rank-location-2').textContent = DRIVER_DETAILS.rankLocation;
+    document.getElementById('number-plate-2').textContent = VEHICLE_DETAILS.numberPlate;
+    document.getElementById('car-model-2').textContent = `${VEHICLE_DETAILS.make} ${VEHICLE_DETAILS.model}`;
+    changeSeats(0); // show initial seats
+    document.getElementById('user-id-display').textContent = 'Driver: demo-driver';
+  }
+
+  // Start
+  initializeUI();
+</script>
+
+</body>
+</html>
